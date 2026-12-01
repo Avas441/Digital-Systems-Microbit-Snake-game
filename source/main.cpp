@@ -8,7 +8,6 @@ struct pixel// Create a structure for the coordinates of each pixel of the snake
 {
     int x;
     int y;
-    int pos;
 
 };
 
@@ -17,13 +16,12 @@ struct pixel// Create a structure for the coordinates of each pixel of the snake
 int length = 1; //Tracks how long the snake is and is intitally, set at one to represent the snake being 1 "pixel" long at the start and is a
 const int MAX_LENGTH = 4; //Sets the max length the snake can grow to as set out by the docs
 
-
 int sleep_period = 400;   // The initial sleep time that is used to set the "speed" of the game
 int sleep_reduction = 25; // Specifies by how much in ms the sleep_period should be decreased by therefore increasing the games speed
 int sleep_max = 300; //Sets the hard limit for how fast the game can go to avoid it being unreadable
 
 struct pixel apple; //Declares a new variable apple with the struct "pixel" and has the memebers x and y to represent the cordinates on the mcirobit
-int appleActive = 0; //A simple flag that tracks if there is currently a apple on the "map"
+bool appleActive = false; //A simple flag that tracks if there is currently a apple on the "map"
 int score = 0; //Stores the current score of the whole game
 
 int direction; // Stores the direction the snake is heading towards with numbers from 0-3 representing:
@@ -33,7 +31,7 @@ int direction; // Stores the direction the snake is heading towards with numbers
 //direction 2 = Snake is moving left
 //direction 3 = Snake is moving to the top
 
-int gameLoop = 1; //Used to set whether the game should contiune to loop
+bool gameLoop = true; //Used to set whether the game should contiune to loop
 
 bool button_pressed = false;
 
@@ -47,14 +45,7 @@ struct pixel snake[MAX_LENGTH]; // Create a snake (array) that consists of MAX_L
 // and the remaining co-ordinates are set to +1.
 void initialize_snake(struct pixel new_head)
 {
-    int i;
     snake[0] = new_head;
-
-    for (i = 1; i < length + 1; i++)
-    {
-        snake[i].x -1;
-        snake[i].y -1;
-    }
 }
 
 // Move the snake. Its head (element [0]) moves to the
@@ -89,55 +80,120 @@ void display_snake()
 
 void onButtonA(MicroBitEvent e) //Custom event handler that is trigered when the player presses the button "A" and is used to move the snake left relative to its current direction
 {
-    if(button_pressed == false)
+    if(button_pressed == false) // Checks if the player has pressed a button and if false means they can change direction
     {
-        button_pressed = true;
-        if(direction == 0)
+        switch(direction) // Switch case statment that checks "direction" and compares it to different cases and changes direction to simulate a chnage in snake movement
         {
-            direction = 3;
-        } else if (direction == 1)
-        {
-            direction = 2;
-        } else if (direction == 2)
-        {
-            direction = 1;
-        } else if (direction == 3)
-        {
-            direction = 0;
-        }
-    } 
+            case 0: // - Snake is moving right 
+            direction = 3; // Changes snake direction to move to the top of the screen
+            break;
 
+            case 1: // - Snake is moving to the bottom 
+            direction = 0; // Changes snake direction to movve to the right
+            break;
+
+            case 2: // Snake is moving left
+            direction = 1; // Changes snake direction to move to the bottom of the screen
+            break; 
+
+            case 3: // - Snake is moving to the top
+            direction = 2; // Changes snake direction to move the left 
+            break;
+        }
+    }
+    button_pressed = true; // Updates the button_pressed flag to indicate that a direction change has been completed   button_pressed = true;
 }
 
 void onButtonB(MicroBitEvent e) //Custom event handler that is trigered when the player presses the button "B" and is used to move the snake left relative to its current direction
 {
-    if(button_pressed == false)
+    if(button_pressed == false) // Checks if the player has pressed a button and if false means they can change direction
     {
-        button_pressed = true;
-        if(direction == 0)
+        switch(direction) // Switch case statment that checks "direction" and compares it to different cases and changes direction to simulate a chnage in snake movement
         {
-            direction = 1;
-        } else if (direction == 1)
-        {
-            direction = 2;
-        } else if (direction == 2)
-        {
-            direction = 3;
-        } else if (direction == 3)
-        {
-            direction = 0;
+            case 0: // - Snake is moving right 
+            direction = 1; // Changes snake direction to move to the bottom of the screen
+            break;
+
+            case 1: // - Snake is moving to the bottom 
+            direction = 2; // Changes snake direction to move the left 
+            break;
+
+            case 2: // Snake is moving left
+            direction = 3; // Changes snake direction to move to the top of the screen
+            break; 
+
+            case 3: // - Snake is moving to the top
+            direction = 0; // Changes snake direction to move to the right`
+            break;
         }
-    } 
-
-
+    }
+    button_pressed = true; // Updates the button_pressed flag to indicate that a direction change has been completed
 }
 
+int getPosition(int x, int y) // Custom function that takes two x and y cordinates and spits out a position between 0 and 24
+{
+    y = y * 5;
+
+    int pos = x + y;
+
+    return pos;
+}
+void spawnApple()// Function to spwawn a new apple onto the board
+{
+    /* Main flow 
+    1. To get each postion of the snakes pixels
+                        |
+    2. Add them to an array of taken positions
+                        |
+    3. Add a increasing number to an array of open positions and if the number is the same as a taken position skip that element and increment the number
+
+    */
+    int openPositionsLen = 25 - length; // Number to set how many open "Pos" or elements are on the board by taking the total number of leds "25" and taking away the length of the snake
+    int openPositions[openPositionsLen]; // Array to hold all open positions not taken up by the snake
+    int takenPositions[length]; // Array to hold all taken positions of the snake
+
+    for(int i = 0; i < length; i++) // For loop to populate the takenPosition array with all current ocuppied positions of the snake
+    {
+        int x = snake[i].x;
+        int y = snake[i].y;
+        int pos = getPosition(x, y);
+        takenPositions[i] = pos;
+    }
+
+    int openPosNumber = 0; // Whole integer to track individual open postion numbers
+    int i = 0; // Index
+ 
+    while(i <= openPositionsLen) // For loop that populates the openPosition array
+    {
+        for(int x = 0; x < length; x++)
+        {
+
+            if(openPosNumber != takenPositions[x]) // Checks if the current openPosNumber is not inside the taken array and if false then adding it to the open array
+            {
+                openPositions[i] = openPosNumber;
+                i++;
+            } // If the openPosNumber is inside the taken array then it doesnt add it to the open array and regardless icrements openPosNumber
+            openPosNumber++;
+        }
+    }
+
+    int randomum = microbit_random(openPositionsLen); // Uses the microbit method random to generate a random number to find a random open position
+    
+    int applePos = openPositions[randomum];
+    
+    //converts the given position to a valid x and y cordinate
+
+    apple.x = applePos % 5;
+    apple.y = applePos / 5; 
+
+    uBit.display.image.setPixelValue(apple.x, apple.y, 255); // Puts the apple onto the board
+
+    appleActive = true; // Updates appleActive flag so that multiple apples are not placed at the same time
+}
 
 int main()
-{   
-
+{
     struct pixel snake_head = {0, 2}; // Initialise the coordinates of the snake head
-
     
     uBit.init();// Initialise the micro:bit
     
@@ -154,47 +210,16 @@ int main()
 
         if(appleActive == 0) // Used to check if there is currently an apple on the LED board
         {
-            //Uses the microbit function "microbit_random" to set a random x and y value between 0 and 5 for the apple
-
-            int pos[length];
-
-            int i = 0;
-
-            while(i <= length)             
-            {                  
-                pos[i] = snake[i].x + (5 * snake[i].y);     
-                i++;         
-            }
-
-            i = 0;
-
-            int x = 0;
-            int rnd = microbit_random(25);      
-
-            while(i <= length)             
-            {
-                if(rnd == pos[i])
-                {
-                    rnd = microbit_random(25);
-                    i = 0;                          
-                } else
-                {
-                    i++;
-                }
-                i++;
-            }      
-            
-            apple.x = rnd % 5;             
-            apple.y = rnd / 5; 
-
-            uBit.display.image.setPixelValue(apple.x, apple.y, 255); //Uses the apples x and y cordinates and prints a pixel there on the display
-            appleActive = 1; // Updates flag so only one apple spawns
+            spawnApple();
         }
 
         if(snake_head.x == apple.x && snake_head.y == apple.y) //Checks if the current location of snake_head is matching to the above created apple x and y and if true means it "ate" an apple
         {
             uBit.display.image.setPixelValue(apple.x, apple.y, 0);//Removes the pixel at apples x and y cordinates and updates the screen
             uBit.audio.soundExpressions.play("giggle");
+            uBit.display.scroll(apple.x);
+            uBit.display.scroll(apple.y);
+
             score++; //Incremenets the score variable
             length++; //Increments the length of the snake by 1
             appleActive = 0; //Resets the flag so once the while loop is done a new apple is spawned
