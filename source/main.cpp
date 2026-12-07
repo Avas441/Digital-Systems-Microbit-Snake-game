@@ -14,9 +14,9 @@ struct pixel// Create a structure for the coordinates of each pixel of the snake
 //The following are all global variable declared outside main so that all functions within the file can access them without passing pointers or referneces
 
 int length = 1; //Tracks how long the snake is and is intitally, set at one to represent the snake being 1 "pixel" long at the start and is a
-const int MAX_LENGTH = 8; //Sets the max length the snake can grow to as set out by the docs
+const int MAX_LENGTH = 4; //Sets the max length the snake can grow to as set out by the docs
 
-int sleep_period = 400;   // The initial sleep time that is used to set the "speed" of the game
+int sleep_period = 500;   // The initial sleep time that is used to set the "speed" of the game
 int sleep_reduction = 25; // Specifies by how much in ms the sleep_period should be decreased by therefore increasing the games speed
 int sleep_max = 300; //Sets the hard limit for how fast the game can go to avoid it being unreadable
 
@@ -35,8 +35,9 @@ bool gameLoop = true; //Used to set whether the game should contiune to loop
 
 bool button_pressed = false;
 
-struct pixel snake[MAX_LENGTH + 1]; // Create a snake (array) that consists of MAX_LENGTH + 1 elements
+bool game_paused = false;
 
+struct pixel snake[MAX_LENGTH + 1]; // Create a snake (array) that consists of MAX_LENGTH + 1 elements
 
 //The below functions and implementation are taken from the week 7 lab exercise and is allowed under the guidance in the documentation
 
@@ -45,7 +46,10 @@ struct pixel snake[MAX_LENGTH + 1]; // Create a snake (array) that consists of M
 // and the remaining co-ordinates are set to +1.
 void initialize_snake(struct pixel new_head)
 {
-    snake[0] = new_head;
+    snake[0].x = new_head.x;
+
+    snake[0].y = new_head.y;
+
 }
 
 // Move the snake. Its head (element [0]) moves to the
@@ -54,15 +58,15 @@ void initialize_snake(struct pixel new_head)
 // pixel [i-1] of the snake used to occupy.
 void move_snake(struct pixel new_head)
 {
-    int i = 0;
 
-    for (i = length; i > 0; i--)
+    for(int i = length; i > 0; i--)
     {
         snake[i] = snake[i - 1];
     }
-        
 
-    snake[0] = new_head;
+    snake[0].x = new_head.x;
+
+    snake[0].y = new_head.y;
 }
 
 // Turn on pixel [0] of the snake (the head) and turn off pixel [length] of the snake,
@@ -70,12 +74,15 @@ void move_snake(struct pixel new_head)
 void display_snake()
 {
     // Move the head forward
-    if (snake[0].x >=0 && snake[0].y >= 0)
-        uBit.display.image.setPixelValue(snake[0].x, snake[0].y, 15);
+    
 
     // Erase the tail
-    if (snake[length].x >= 0 && snake[length].y >= 0 )
-        uBit.display.image.setPixelValue(snake[length].x, snake[length].y, 0);
+    uBit.display.image.setPixelValue(snake[length].x, snake[length].y, 0);
+    
+    uBit.display.image.setPixelValue(snake[0].x, snake[0].y, 15);
+
+    uBit.sleep(sleep_period);// Wait for starting sleep_period value of 400 ms
+
 }
 
 void onButtonA(MicroBitEvent e) //Custom event handler that is trigered when the player presses the button "A" and is used to move the snake left relative to its current direction
@@ -129,7 +136,16 @@ void onButtonB(MicroBitEvent e) //Custom event handler that is trigered when the
     }
     button_pressed = true; // Updates the button_pressed flag to indicate that a direction change has been completed
 }
-
+void onButtonAB(MicroBitEvent e)
+{
+    if(game_paused == false)
+    {
+        game_paused = true;
+    } else{
+        game_paused = false;
+    }
+    uBit.wait(100);
+}
 int getPosition(int x, int y) // Custom function that takes two x and y cordinates and spits out a position between 0 and 24
 {
     y = y * 5;
@@ -163,7 +179,7 @@ void spawnApple()// Function to spwawn a new apple onto the board
     int openPosNumber = 0; // Whole integer to track individual open postion numbers
     int i = 0; // Index
  
-    while(i <= openPositionsLen) // For loop that populates the openPosition array
+    while(i < openPositionsLen) // For loop that populates the openPosition array
     {
         for(int x = 0; x < length; x++)
         {
@@ -193,8 +209,11 @@ void spawnApple()// Function to spwawn a new apple onto the board
 
 int main()
 {
-    struct pixel snake_head = {0, 2}; // Initialise the coordinates of the snake head
-    
+    struct pixel snake_head; // Initialise the coordinates of the snake head
+
+    snake_head.x = 0;
+    snake_head.y = 2;
+
     uBit.init();// Initialise the micro:bit
     
     uBit.display.setDisplayMode(DISPLAY_MODE_GREYSCALE); // Set display mode to greyscale
@@ -205,68 +224,78 @@ int main()
 
     uBit.audio.setVolume(255);
 
+    uBit.messageBus.listen(MICROBIT_ID_BUTTON_A, MICROBIT_BUTTON_EVT_CLICK, onButtonA);
+    uBit.messageBus.listen(MICROBIT_ID_BUTTON_B, MICROBIT_BUTTON_EVT_CLICK, onButtonB);
+    uBit.messageBus.listen(MICROBIT_ID_BUTTON_AB, MICROBIT_BUTTON_EVT_CLICK, onButtonAB);
+
     while (gameLoop == true) //Establishes the main game loop
     {
+        while(game_paused == true)
+        {
+            uBit.sleep(100);
+        }
 
         if(appleActive == 0) // Used to check if there is currently an apple on the LED board
         {
             spawnApple();
         }
 
-        if(snake_head.x == apple.x && snake_head.y == apple.y) //Checks if the current location of snake_head is matching to the above created apple x and y and if true means it "ate" an apple
+        if(snake[0].x == apple.x && snake[0].y == apple.y) //Checks if the current location of snake_head is matching to the above created apple x and y and if true means it "ate" an apple
         {
             uBit.display.image.setPixelValue(apple.x, apple.y, 0);//Removes the pixel at apples x and y cordinates and updates the screen
             uBit.audio.soundExpressions.play("giggle");
 
             score++; //Incremenets the score variable
-            length++; //Increments the length of the snake by 1
             appleActive = 0; //Resets the flag so once the while loop is done a new apple is spawned
             
-            if(sleep_period >= sleep_max)
+            if(length < MAX_LENGTH)
             {
-                sleep_period = sleep_period - sleep_reduction;
+                length++;
             }
-            
-    
-            if(score == 3)
-            {
-                uBit.display.scroll("You Win!"); //Displays a message to the user
-                uBit.display.scroll(score);
-                gameLoop = 0; //Stops the game loop
-
-            }
-        }
         
-        if(snake_head.x == -1 or snake_head.x == 5 or snake_head.y == -1 or snake_head.y == 5)
+
+        }
+
+
+        uBit.serial.printf("\n Snake X = %d", snake_head.x);
+        uBit.serial.printf("\n Snake y = %d", snake_head.y);
+
+        if(snake_head.x < -1 or snake_head.x > 5 or snake_head.y < -1 or snake_head.y > 5)
         {
+            uBit.display.scroll(snake[0].x);
+
+            uBit.display.scroll(snake[0].y);
+
+
+
             uBit.audio.soundExpressions.play("sad");
             uBit.display.scroll("Game Over :(");
             gameLoop = false;
         }
-        display_snake();// Print the snakeac
-        
-        uBit.sleep(sleep_period);// Wait for starting sleep_period value of 400 ms
+
+        display_snake();// Print the snake
 
         //Sets up a event listener for button "A" and "B" and listens out for when the user clicks on the button to trigger the corresponding event handler
 
-        uBit.messageBus.listen(MICROBIT_ID_BUTTON_A, MICROBIT_BUTTON_EVT_CLICK, onButtonA);
-        uBit.messageBus.listen(MICROBIT_ID_BUTTON_B, MICROBIT_BUTTON_EVT_CLICK, onButtonB);
 
 
 
         //Uses the direction integer to keep the snake constally moving
-        if(direction == 0)
+
+        switch (direction)
         {
+        case 0:
             snake_head.x++;
-        } else if (direction == 1)
-        {
+            break;
+        case 1:
             snake_head.y++;
-        } else if (direction == 2)
-        {
+            break;  
+        case 2:
             snake_head.x--;
-        } else if (direction == 3)
-        {
+            break;
+        case 3:
             snake_head.y--;
+            break;
         }
 
         
