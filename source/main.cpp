@@ -38,6 +38,7 @@ bool game_paused = false;
 
 struct pixel snake[MAX_LENGTH + 1]; // Create a snake (array) that consists of MAX_LENGTH + 1 elements
 
+bool autoPlay = false;
 //The below functions and implementation are taken from the week 7 lab exercise and is allowed under the guidance in the documentation
 
 // Initialise the coordinates of each pixel of the snake,
@@ -146,13 +147,18 @@ void onButtonAB(MicroBitEvent e)
     uBit.wait(100);
 }
 
+
 void onButtonLogo(MicroBitEvent e)
 {
-    if(length < MAX_LENGTH)
+
+    if(autoPlay == false)
     {
-        length++;
+        autoPlay = true;
+    } else if (autoPlay == true)
+    {
+        autoPlay = false;
     }
-    
+
 }
 int getPosition(int x, int y) // Custom function that takes two x and y cordinates and spits out a position between 0 and 24
 {
@@ -247,67 +253,119 @@ int main()
     uBit.messageBus.listen(MICROBIT_ID_BUTTON_AB, MICROBIT_BUTTON_EVT_CLICK, onButtonAB);
     uBit.messageBus.listen(MICROBIT_ID_LOGO, MICROBIT_BUTTON_EVT_CLICK, onButtonLogo);
 
-    while (gameLoop == true) //Establishes the main game loop
-    {
-        while(game_paused == true)
+        while (gameLoop == true) //Establishes the main game loop
         {
-            uBit.sleep(100);
+            if(autoPlay == false)
+            {
+                while(game_paused == true)
+                {
+                    uBit.sleep(100);
+                }
+
+                if(appleActive == false)
+                {
+                    spawnApple();
+                }
+
+
+                uBit.serial.printf("\n Snake X = %d", snake_head.x);
+                uBit.serial.printf("\n Snake y = %d", snake_head.y);
+
+                if(snake_head.x == apple.x && snake_head.y == apple.y)
+                {
+                    scorePoint();
+                }
+                if(snake[0].x < -1 or snake[0].x > 5 or snake[0].y < -1 or snake[0].y > 5)
+                {
+                    uBit.audio.soundExpressions.play("sad");
+                    uBit.display.scroll("Game Over :(, Final Score: ");
+                    uBit.display.scroll(score);
+                    gameLoop = false;
+                }
+
+                display_snake();// Print the snake
+
+                //Sets up a event listener for button "A" and "B" and listens out for when the user clicks on the button to trigger the corresponding event handler
+
+
+
+
+                //Uses the direction integer to keep the snake constally moving
+
+                switch (direction)
+                {
+                case 0:
+                    snake_head.x++;
+                    break;
+                case 1:
+                    snake_head.y++;
+                    break;  
+                case 2:
+                    snake_head.x--;
+                    break;
+                case 3:
+                    snake_head.y--;
+                    break;
+                }
+
+                
+                
+                // Calculate the position of each body part of the snake,
+                // now that the position of its head is known.
+                move_snake(snake_head);
+
+                button_pressed = false; 
+            } else
+            {
+                if(appleActive == false)
+                {
+                    spawnApple();
+                }
+
+                display_snake();// Print the snake
+
+                int xDiff = ((apple.x) - (snake_head.x) );
+
+                while(snake_head.x != apple.x)
+                {
+                    if(snake_head.x < apple.x)
+                    {
+                        snake_head.x++;
+                    } else if(snake_head.x > apple.x)
+                    {
+                        snake_head.x--;
+                    }
+
+                    move_snake(snake_head);
+                    display_snake();// Print the snake
+                }
+
+                int yDiff = ((apple.y) - (snake_head.y));
+
+                while(snake_head.y != apple.y)
+                {
+
+                    if(snake_head.y < apple.y)
+                    {
+                        snake_head.y++;
+
+                    } else if(snake_head.y > apple.y)
+                    {
+                        snake_head.y--;
+                    }
+                    move_snake(snake_head);
+                    display_snake();// Print the snake
+                }
+
+                if(snake_head.x == apple.x && snake_head.y == apple.y)
+                {
+                    scorePoint();
+                }
+
+            }
+
         }
 
-        if(appleActive == false)
-        {
-            spawnApple();
-        }
-
-
-        uBit.serial.printf("\n Snake X = %d", snake_head.x);
-        uBit.serial.printf("\n Snake y = %d", snake_head.y);
-
-        if(snake_head.x == apple.x && snake_head.y == apple.y)
-        {
-            scorePoint();
-        }
-        if(snake[0].x < -1 or snake[0].x > 5 or snake[0].y < -1 or snake[0].y > 5)
-        {
-            uBit.audio.soundExpressions.play("sad");
-            uBit.display.scroll("Game Over :(, Final Score: ");
-            uBit.display.scroll(score);
-            gameLoop = false;
-        }
-
-        display_snake();// Print the snake
-
-        //Sets up a event listener for button "A" and "B" and listens out for when the user clicks on the button to trigger the corresponding event handler
-
-
-
-
-        //Uses the direction integer to keep the snake constally moving
-
-        switch (direction)
-        {
-        case 0:
-            snake_head.x++;
-            break;
-        case 1:
-            snake_head.y++;
-            break;  
-        case 2:
-            snake_head.x--;
-            break;
-        case 3:
-            snake_head.y--;
-            break;
-        }
-
-        
-        
-        // Calculate the position of each body part of the snake,
-        // now that the position of its head is known.
-        move_snake(snake_head);
-
-        button_pressed = false;
-    }
 
 
 }
