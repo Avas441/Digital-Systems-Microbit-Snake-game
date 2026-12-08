@@ -16,12 +16,6 @@ struct pixel// Create a structure for the coordinates of each pixel of the snake
 int length = 1; //Tracks how long the snake is and is intitally, set at one to represent the snake being 1 "pixel" long at the start and is a
 const int MAX_LENGTH = 4; //Sets the max length the snake can grow to as set out by the docs
 
-int sleep_period = 500;   // The initial sleep time that is used to set the "speed" of the game
-int sleep_reduction = 25; // Specifies by how much in ms the sleep_period should be decreased by therefore increasing the games speed
-int sleep_max = 300; //Sets the hard limit for how fast the game can go to avoid it being unreadable
-
-struct pixel apple; //Declares a new variable apple with the struct "pixel" and has the memebers x and y to represent the cordinates on the mcirobit
-bool appleActive = false; //A simple flag that tracks if there is currently a apple on the "map"
 int score = 0; //Stores the current score of the whole game
 
 int direction; // Stores the direction the snake is heading towards with numbers from 0-3 representing:
@@ -30,6 +24,11 @@ int direction; // Stores the direction the snake is heading towards with numbers
 //direction 1 = Snake is moving to the bottom
 //direction 2 = Snake is moving left
 //direction 3 = Snake is moving to the top
+
+
+struct pixel apple; //Declares a new variable apple with the struct "pixel" and has the memebers x and y to represent the cordinates on the mcirobit
+bool appleActive = false; //A simple flag that tracks if there is currently a apple on the "map"
+
 
 bool gameLoop = true; //Used to set whether the game should contiune to loop
 
@@ -81,7 +80,7 @@ void display_snake()
     
     uBit.display.image.setPixelValue(snake[0].x, snake[0].y, 15);
 
-    uBit.sleep(sleep_period);// Wait for starting sleep_period value of 400 ms
+    uBit.sleep(500);// Wait for starting sleep_period value of 400 ms
 
 }
 
@@ -146,6 +145,15 @@ void onButtonAB(MicroBitEvent e)
     }
     uBit.wait(100);
 }
+
+void onButtonLogo(MicroBitEvent e)
+{
+    if(length < MAX_LENGTH)
+    {
+        length++;
+    }
+    
+}
 int getPosition(int x, int y) // Custom function that takes two x and y cordinates and spits out a position between 0 and 24
 {
     y = y * 5;
@@ -154,6 +162,7 @@ int getPosition(int x, int y) // Custom function that takes two x and y cordinat
 
     return pos;
 }
+
 void spawnApple()// Function to spwawn a new apple onto the board
 {
     /* Main flow 
@@ -166,7 +175,7 @@ void spawnApple()// Function to spwawn a new apple onto the board
     */
     int openPositionsLen = 25 - length; // Number to set how many open "Pos" or elements are on the board by taking the total number of leds "25" and taking away the length of the snake
     int openPositions[openPositionsLen]; // Array to hold all open positions not taken up by the snake
-    int takenPositions[length]; // Array to hold all taken positions of the snake
+    int takenPositions[length - 1]; // Array to hold all taken positions of the snake
 
     for(int i = 0; i < length; i++) // For loop to populate the takenPosition array with all current ocuppied positions of the snake
     {
@@ -207,6 +216,15 @@ void spawnApple()// Function to spwawn a new apple onto the board
     appleActive = true; // Updates appleActive flag so that multiple apples are not placed at the same time
 }
 
+void scorePoint()
+{
+    appleActive = false;
+    score++;
+    if(length < MAX_LENGTH)
+    {
+        length++;
+    }
+}
 int main()
 {
     struct pixel snake_head; // Initialise the coordinates of the snake head
@@ -222,11 +240,12 @@ int main()
 
     direction = 0; //Sets the inital direction of the snake to move right 
 
-    uBit.audio.setVolume(255);
+    uBit.audio.setVolume(0);
 
     uBit.messageBus.listen(MICROBIT_ID_BUTTON_A, MICROBIT_BUTTON_EVT_CLICK, onButtonA);
     uBit.messageBus.listen(MICROBIT_ID_BUTTON_B, MICROBIT_BUTTON_EVT_CLICK, onButtonB);
     uBit.messageBus.listen(MICROBIT_ID_BUTTON_AB, MICROBIT_BUTTON_EVT_CLICK, onButtonAB);
+    uBit.messageBus.listen(MICROBIT_ID_LOGO, MICROBIT_BUTTON_EVT_CLICK, onButtonLogo);
 
     while (gameLoop == true) //Establishes the main game loop
     {
@@ -235,41 +254,24 @@ int main()
             uBit.sleep(100);
         }
 
-        if(appleActive == 0) // Used to check if there is currently an apple on the LED board
+        if(appleActive == false)
         {
             spawnApple();
-        }
-
-        if(snake[0].x == apple.x && snake[0].y == apple.y) //Checks if the current location of snake_head is matching to the above created apple x and y and if true means it "ate" an apple
-        {
-            uBit.display.image.setPixelValue(apple.x, apple.y, 0);//Removes the pixel at apples x and y cordinates and updates the screen
-            uBit.audio.soundExpressions.play("giggle");
-
-            score++; //Incremenets the score variable
-            appleActive = 0; //Resets the flag so once the while loop is done a new apple is spawned
-            
-            if(length < MAX_LENGTH)
-            {
-                length++;
-            }
-        
-
         }
 
 
         uBit.serial.printf("\n Snake X = %d", snake_head.x);
         uBit.serial.printf("\n Snake y = %d", snake_head.y);
 
-        if(snake_head.x < -1 or snake_head.x > 5 or snake_head.y < -1 or snake_head.y > 5)
+        if(snake_head.x == apple.x && snake_head.y == apple.y)
         {
-            uBit.display.scroll(snake[0].x);
-
-            uBit.display.scroll(snake[0].y);
-
-
-
+            scorePoint();
+        }
+        if(snake[0].x < -1 or snake[0].x > 5 or snake[0].y < -1 or snake[0].y > 5)
+        {
             uBit.audio.soundExpressions.play("sad");
-            uBit.display.scroll("Game Over :(");
+            uBit.display.scroll("Game Over :(, Final Score: ");
+            uBit.display.scroll(score);
             gameLoop = false;
         }
 
